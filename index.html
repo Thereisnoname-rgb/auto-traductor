@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Auto Traductor</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #1e1e2e;
+      color: #fff;
+      max-width: 740px;
+      margin: 40px auto;
+      padding: 20px;
+    }
+    .bar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #252536;
+      border: 1px solid #3b3b52;
+      border-radius: 8px;
+      padding: 6px 10px;
+    }
+    select, textarea, button {
+      border-radius: 8px;
+      border: 1px solid #444;
+      background: #2b2b3c;
+      color: #fff;
+      padding: 8px 10px;
+      font-size: 14px;
+      box-sizing: border-box;
+    }
+    textarea {
+      width: 100%;
+      min-height: 120px;
+      font-size: 16px;
+      resize: vertical;
+    }
+    .panel {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: #252536;
+      border: 1px solid #3b3b52;
+    }
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: #a6adc8;
+      margin-bottom: 6px;
+    }
+    .panel-text {
+      font-size: 15px;
+      line-height: 1.5;
+      color: #e6e9f5;
+      white-space: pre-wrap;
+      word-break: break-word;
+      min-height: 24px;
+    }
+    .main-box { border-left: 3px solid #cba6f7; }
+    .fidelity-box { border-left: 3px solid #89b4fa; }
+    .second-box { border-left: 3px solid #a6e3a1; opacity: 0.6; }
+    .second-box.active { opacity: 1; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+    button { cursor: pointer; font-weight: 500; }
+    button:hover { background: #3a3a52; }
+    button.small { padding: 5px 10px; font-size: 12px; }
+    #status { margin-top: 12px; font-size: 13px; color: #f38ba8; word-break: break-word; }
+    #status.ok { color: #a6e3a1; }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <div class="group">
+      <label><input type="checkbox" id="enabled" checked> Traducir al escribir</label>
+      <select id="lang" title="Idioma principal">
+        <option value="en">Inglés</option>
+        <option value="es">Español</option>
+        <option value="fr">Francés</option>
+        <option value="de">Alemán</option>
+        <option value="pt">Portugués</option>
+        <option value="it">Italiano</option>
+        <option value="pl">Polaco</option>
+        <option value="ja">Japonés</option>
+      </select>
+    </div>
+
+    <div class="group">
+      <label><input type="checkbox" id="enableSecond"> 2.º idioma</label>
+      <select id="lang2" title="Segundo idioma">
+        <option value="" selected>— Elegir 2.º idioma —</option>
+        <option value="en">Inglés</option>
+        <option value="es">Español</option>
+        <option value="fr">Francés</option>
+        <option value="de">Alemán</option>
+        <option value="pt">Portugués</option>
+        <option value="it">Italiano</option>
+        <option value="pl">Polaco</option>
+        <option value="ja">Japonés</option>
+      </select>
+    </div>
+  </div>
+
+  <textarea id="txt" placeholder="Escribe aquí y espera 1 segundo..."></textarea>
+
+  <div class="actions">
+    <button type="button" id="translateBtn">Traducir ahora</button>
+  </div>
+
+  <div class="panel main-box">
+    <div class="panel-header">
+      <span id="mainLabel">Traducción principal</span>
+      <button type="button" class="small" id="copyBtn">Copiar principal</button>
+    </div>
+    <div class="panel-text" id="mainText">—</div>
+  </div>
+
+  <div class="panel fidelity-box">
+    <div class="panel-header">
+      <span>Ida y vuelta (cómo se entiende)</span>
+      <select id="backLang" style="padding: 3px 6px; font-size: 12px;">
+        <option value="es" selected>Español</option>
+        <option value="en">Inglés</option>
+        <option value="fr">Francés</option>
+        <option value="de">Alemán</option>
+        <option value="pt">Portugués</option>
+        <option value="it">Italiano</option>
+        <option value="pl">Polaco</option>
+      </select>
+    </div>
+    <div class="panel-text" id="backText">—</div>
+  </div>
+
+  <div class="panel second-box" id="secondPanel">
+    <div class="panel-header">
+      <span id="secondLabel">Segundo idioma: sin elegir</span>
+      <button type="button" class="small" id="copySecondBtn">Copiar 2.º idioma</button>
+    </div>
+    <div class="panel-text" id="secondText">—</div>
+  </div>
+
+  <div id="status" class="ok">Listo.</div>
+
+  <script>
+    const txt = document.getElementById('txt');
+    const enabled = document.getElementById('enabled');
+    const lang = document.getElementById('lang');
+    const enableSecond = document.getElementById('enableSecond');
+    const lang2 = document.getElementById('lang2');
+    const backLang = document.getElementById('backLang');
+    const mainLabel = document.getElementById('mainLabel');
+    const mainText = document.getElementById('mainText');
+    const backText = document.getElementById('backText');
+    const secondPanel = document.getElementById('secondPanel');
+    const secondLabel = document.getElementById('secondLabel');
+    const secondText = document.getElementById('secondText');
+    const translateBtn = document.getElementById('translateBtn');
+    const copyBtn = document.getElementById('copyBtn');
+    const copySecondBtn = document.getElementById('copySecondBtn');
+    const status = document.getElementById('status');
+
+    let timer = null;
+    let jobId = 0;
+
+    function setStatus(msg, ok = true) {
+      status.textContent = msg;
+      status.className = ok ? 'ok' : '';
+    }
+
+    async function translateOne(text, tl) {
+      const gUrl = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(tl)}&dt=t&q=${encodeURIComponent(text)}`;
+      try {
+        const res = await fetch(gUrl);
+        if (!res.ok) throw new Error(`Google ${res.status}`);
+        const data = await res.json();
+        const out = data?.[0]?.map(x => x[0] || '').join('') || '';
+        if (out) return out;
+        throw new Error('Google vacío');
+      } catch (e1) {
+        const mUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=autodetect|${encodeURIComponent(tl)}`;
+        const res2 = await fetch(mUrl);
+        if (!res2.ok) throw new Error(`${e1.message} / MyMemory ${res2.status}`);
+        const data2 = await res2.json();
+        const out2 = data2?.responseData?.translatedText || '';
+        if (!out2) throw new Error(`${e1.message} / MyMemory vacío`);
+        return out2;
+      }
+    }
+
+    function hasSecondLang() {
+      return enableSecond.checked && Boolean(lang2.value);
+    }
+
+    function updateUI() {
+      const on = enableSecond.checked;
+      const chosen = lang2.value;
+      lang2.disabled = !on;
+      secondPanel.classList.toggle('active', on && Boolean(chosen));
+      const n1 = lang.options[lang.selectedIndex]?.text || lang.value;
+      const n2 = chosen ? (lang2.options[lang2.selectedIndex]?.text || chosen) : 'sin elegir';
+      mainLabel.textContent = `Traducción principal: ${n1}`;
+      secondLabel.textContent = on
+        ? `Segundo idioma: ${n2}`
+        : `Segundo idioma desactivado (${n2})`;
+      if (!on || !chosen) {
+        secondText.textContent = '—';
+      }
+    }
+
+    async function runTranslation() {
+      const raw = txt.value;
+      if (raw.trim().length < 2) {
+        mainText.textContent = '—';
+        backText.textContent = '—';
+        secondText.textContent = '—';
+        setStatus('Escribe al menos 2 caracteres.');
+        return;
+      }
+
+      const myJob = ++jobId;
+      setStatus('Traduciendo...');
+
+      try {
+        const primary = await translateOne(raw, lang.value);
+        if (myJob !== jobId) return;
+        mainText.textContent = primary;
+
+        const back = await translateOne(primary, backLang.value).catch(() => 'No disponible');
+        if (myJob !== jobId) return;
+        backText.textContent = back;
+
+        const useSecond = hasSecondLang();
+        if (useSecond) {
+          const second = await translateOne(raw, lang2.value).catch(() => 'Error');
+          if (myJob !== jobId) return;
+          secondText.textContent = second;
+        } else {
+          secondText.textContent = '—';
+        }
+
+        setStatus(`Traducido a ${lang.value}${useSecond ? ' y ' + lang2.value : ''}.`, true);
+      } catch (err) {
+        if (myJob !== jobId) return;
+        console.error(err);
+        setStatus(`Error: ${err.message || err}`, false);
+      }
+    }
+
+    function schedule() {
+      clearTimeout(timer);
+      if (!enabled.checked) return;
+      timer = setTimeout(runTranslation, 1000);
+    }
+
+    async function copyText(val, label) {
+      if (!val || val === '—') {
+        setStatus(`No hay texto en ${label}.`, false);
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(val);
+        setStatus(`${label} copiado.`, true);
+      } catch {
+        setStatus('No se pudo copiar al portapapeles.', false);
+      }
+    }
+
+    txt.addEventListener('input', schedule);
+    lang.addEventListener('change', () => { updateUI(); runTranslation(); });
+    lang2.addEventListener('change', () => {
+      if (lang2.value && !enableSecond.checked) {
+        enableSecond.checked = true;
+      }
+      updateUI();
+      if (hasSecondLang()) runTranslation();
+    });
+    enableSecond.addEventListener('change', () => {
+      updateUI();
+      if (hasSecondLang()) runTranslation();
+    });
+    backLang.addEventListener('change', runTranslation);
+    translateBtn.addEventListener('click', runTranslation);
+    copyBtn.addEventListener('click', () => copyText(mainText.textContent, 'Traducción principal'));
+    copySecondBtn.addEventListener('click', () => copyText(secondText.textContent, 'Segundo idioma'));
+
+    updateUI();
+  </script>
+</body>
+</html>
+
+
